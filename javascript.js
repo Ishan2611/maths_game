@@ -1,130 +1,137 @@
-var playing = false;
-var score;
-var action;
-var timeremaining;
-var correctAnswer;
-//if we click on the start/reset
+let playing = false;
+let score = 0;
+let action;
+let timeremaining = 60;
+let correctAnswer;
 
-document.getElementById("startset").onclick = function(){
-    //if we are playing
-    if(playing == true)
-        {
-            location.reload();//reload page
-        }
-    else{
-        //if we are not playing
+// Start/Reset button
+document.getElementById("startset").onclick = function () {
+  if (playing) {
+    // If playing, reset without reloading
+    resetGame();
+  } else {
+    startGame();
+  }
+};
 
-        //change mode to playing
-        playing = true;
-        //set score to 0
-        score=1;
-        document.getElementById("scoreValue").innerHTML = score;
+// Start game function
+function startGame() {
+  playing = true;
+  score = 0;
+  document.getElementById("scoreValue").textContent = score;
 
-        //show countdown box
+  show("timeremaining");
+  timeremaining = 60;
+  document.getElementById("timeremainingvalue").textContent = timeremaining;
 
-        show("timeremaining");
-        timeremaining = 60;
+  hide("gameOver");
+  document.getElementById("startset").textContent = "Reset Game";
 
-        document.getElementById("timeremainingvalue").innerHTML = timeremaining;
-
-        //hide game over box
-        hide("gameOver");
-        //change button to reset
-
-        document.getElementById("startset").innerHTML = "Reset Game";
-
-        //start countdown 
-        startCountdown();
-
-        //generate a new Q and A
-        gnerateQA();
-        }
+  startCountdown();
+  generateQA();
 }
 
-for(i=1; i<5 ;i++){
-    document.getElementById("box"+i).onclick = function(){
-        //check if we are playing
-        if(playing == true){
-            //yes
-            if(this.innerHTML == correctAnswer){
-                //correct answer
-                //increase score by 1
-                score++;
-                document.getElementById("scoreValue").innerHTML =score;
-                //hide wrong box and show correct box
-                hide("wrong");
-                show("correct");
-                setTimeout(function(){
-                    hide("wrong");
-                }, 1000);
-    
-                //generate new Q&A
-                gnerateQA();
-            }else{
-                //wrong answer
-                hide("correct");
-                show("wrong");
-                setTimeout(function(){
-                    hide("wrong");
-                },1000);
-            }
-        }
+// Reset function
+function resetGame() {
+  stopCountdown();
+  playing = false;
+  score = 0;
+  timeremaining = 60;
+
+  document.getElementById("scoreValue").textContent = score;
+  document.getElementById("timeremainingvalue").textContent = timeremaining;
+  document.getElementById("gameOver").style.display = "none";
+  document.getElementById("startset").textContent = "Start Game";
+  hide("correct");
+  hide("wrong");
+}
+
+// Countdown timer
+function startCountdown() {
+  action = setInterval(function () {
+    timeremaining -= 1;
+    document.getElementById("timeremainingvalue").textContent = timeremaining;
+
+    if (timeremaining === 0) {
+      stopCountdown();
+      show("gameOver");
+      document.getElementById("gameOver").innerHTML = `<p>Game Over!</p><p>Your score is: ${score}</p>`;
+      hide("timeremaining");
+      hide("correct");
+      hide("wrong");
+      playing = false;
+      document.getElementById("startset").textContent = "Start Game";
     }
+  }, 1000);
 }
 
-
-function startCountdown()
-{
-    action = setInterval(function(){
-        timeremaining -=1;
-        document.getElementById("timeremainingvalue").innerHTML = timeremaining;
-        if(timeremaining == 0){
-            stopCountdown();
-            show("gameOver");
-            document.getElementById("gameOver").style.display = "block";
-            document.getElementById("gameOver").innerHTML = "<p> Game over! </p><p> Your score is :"+ score +"</p>";
-            hide("timeremaining");
-            hide("correct");
-            hide("wrong");
-            playing = false;
-            document.getElementById("startset").innerHTML = "Start Game";
-        }
-    },1000);
+// Stop timer
+function stopCountdown() {
+  clearInterval(action);
 }
 
-function stopCountdown(){
-    clearInterval(action);
+// Show & hide helper functions
+function hide(id) {
+  document.getElementById(id).style.display = "none";
+}
+function show(id) {
+  document.getElementById(id).style.display = "block";
 }
 
-function hide(Id){
-    document.getElementById(Id).style.display = "none";
-}
+// Generate question and answers
+function generateQA() {
+  let x = 1 + Math.floor(Math.random() * 9);
+  let y = 1 + Math.floor(Math.random() * 9);
+  correctAnswer = x * y;
+  document.getElementById("question").textContent = `${x} × ${y}`;
 
-function show(Id){
-    document.getElementById(Id).style.display = "block";
-}
+  let correctPosition = 1 + Math.floor(Math.random() * 4);
+  document.getElementById("box" + correctPosition).textContent = correctAnswer;
 
-//generate question and multiple answers
-function gnerateQA(){
-    var x = 1 + Math.floor(Math.random() * 9);
-    var y = 1 + Math.floor(Math.random() * 9);
-    correctAnswer = x * y;
-    document.getElementById("question").innerHTML = x + "X" + y;
+  let answers = [correctAnswer];
 
-    var correctPosition = 1 + Math.floor(Math.random() * 4);
-    document.getElementById("box"+correctPosition).innerHTML = correctAnswer;
-    // fill one box with the correct answer
-    var answers = [correctAnswer];
-    //fill other boxes with wrong answers
-
-    for(i=1; i<5; i++){
-        if(i != correctPosition){
-            var wrongAnswer;
-            do {
-                wrongAnswer = (1 + Math.floor(Math.random() * 9)) * (1 + Math.floor(Math.random() * 9));
-            } while(answers.indexOf(wrongAnswer) > -1)
-            document.getElementById("box"+i).innerHTML = wrongAnswer;
-            answers.push(wrongAnswer);
-        }
+  // Fill other boxes with unique wrong answers
+  for (let i = 1; i <= 4; i++) {
+    if (i !== correctPosition) {
+      let wrongAnswer;
+      do {
+        wrongAnswer = (1 + Math.floor(Math.random() * 9)) * (1 + Math.floor(Math.random() * 9));
+      } while (answers.includes(wrongAnswer));
+      document.getElementById("box" + i).textContent = wrongAnswer;
+      answers.push(wrongAnswer);
     }
+  }
 }
+
+// Answer box click events
+for (let i = 1; i <= 4; i++) {
+  document.getElementById("box" + i).onclick = function () {
+    if (playing) {
+      if (parseInt(this.textContent) === correctAnswer) {
+        score++;
+        document.getElementById("scoreValue").textContent = score;
+        hide("wrong");
+        show("correct");
+        setTimeout(() => hide("correct"), 1000);
+        generateQA();
+      } else {
+        hide("correct");
+        show("wrong");
+        setTimeout(() => hide("wrong"), 1000);
+      }
+    }
+  };
+}
+
+// Keyboard: Enter key selects correct answer
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && playing) {
+    const boxes = document.querySelectorAll(".box");
+    for (let box of boxes) {
+      if (parseInt(box.textContent) === correctAnswer) {
+        box.click();
+        break;
+      }
+    }
+  }
+});
